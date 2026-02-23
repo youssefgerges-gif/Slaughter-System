@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة مجزر الدواجن</title>
+<style>
+  :root {
+    --primary: #1a5c38;
+    --primary-light: #2d8a56;
+    --primary-dark: #0f3b22;
+    --danger: #c0392b;
+    --danger-light: #e74c3c;
+    --warning: #e67e22;
+    --info: #2980b9;
+    --gold: #f0b429;
+    --bg: #f0f2f5;
+    --card: #ffffff;
+    --border: #dde1e7;
+    --text: #1a202c;
+    --text-muted: #6b7280;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text); direction: rtl; min-height: 100vh; }
+
+  /* TOP BAR */
+  .topbar { background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%); color: white; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 64px; box-shadow: 0 2px 12px rgba(0,0,0,0.2); position: sticky; top: 0; z-index: 100; }
+  .topbar-brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; }
+  .topbar-brand .icon { font-size: 28px; }
+  .topbar-date { font-size: 13px; opacity: 0.85; background: rgba(255,255,255,0.12); padding: 6px 14px; border-radius: 20px; }
+
+  /* NAV TABS */
+  .nav { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; gap: 4px; overflow-x: auto; }
+  .nav-btn { padding: 14px 20px; border: none; background: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-muted); border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; font-family: inherit; display: flex; align-items: center; gap: 8px; }
+  .nav-btn:hover { color: var(--primary); background: rgba(26,92,56,0.05); }
+  .nav-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: rgba(26,92,56,0.06); }
+
+  /* MAIN */
+  .main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+  .page { display: none; } 
+  .page.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* CARDS */
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 20px; }
+  .card-header { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .card-title { font-size: 16px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 10px; }
+  .card-body { padding: 24px; }
+
+  /* FORM GRID */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select, .form-group textarea { padding: 10px 14px; border: 2px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: inherit; color: var(--text); transition: border-color 0.2s; background: #fafbfc; width: 100%; }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary-light); background: white; box-shadow: 0 0 0 3px rgba(45,138,86,0.1); }
+  .form-group input[readonly] { background: #f0f4f0; color: var(--primary-dark); font-weight: 700; border-color: #c8e6d0; }
+  .form-group.highlight input { background: #fffde7; border-color: var(--gold); }
+
+  /* SECTION HEADERS */
+  .section-header { background: var(--primary); color: white; padding: 10px 16px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .section-header.danger { background: var(--danger); }
+  .section-header.info { background: var(--info); }
+  .section-header.warning { background: var(--warning); }
+  .section-header.gold { background: #b7860b; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { background: var(--danger-light); }
+  .btn-warning { background: var(--warning); color: white; }
+  .btn-info { background: var(--info); color: white; }
+  .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-outline:hover { background: var(--primary); color: white; }
+  .btn-gold { background: var(--gold); color: #333; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-lg { padding: 14px 28px; font-size: 16px; font-size: 15px; }
+
+  .action-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+  /* STATS GRID */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .stat-card { background: var(--card); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); border-right: 4px solid var(--primary); }
+  .stat-card.danger { border-right-color: var(--danger); }
+  .stat-card.info { border-right-color: var(--info); }
+  .stat-card.gold { border-right-color: var(--gold); }
+  .stat-card.warning { border-right-color: var(--warning); }
+  .stat-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .stat-value { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
+  .stat-unit { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { background: var(--primary-dark); color: white; padding: 12px 14px; text-align: center; font-weight: 700; font-size: 12px; white-space: nowrap; position: sticky; top: 0; }
+  tbody tr:nth-child(even) { background: #f8fffe; }
+  tbody tr:hover { background: #e8f5ee; }
+  tbody td { padding: 10px 14px; text-align: center; border-bottom: 1px solid var(--border); }
+  tbody td.name-col { text-align: right; font-weight: 600; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .badge-profit { background: #d4edda; color: #155724; }
+  .badge-loss { background: #f8d7da; color: #721c24; }
+
+  /* ALERTS */
+  .alert { padding: 14px 18px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+  .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+  .alert-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+  .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+
+  /* MODAL */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: white; border-radius: var(--radius); max-width: 500px; width: 100%; box-shadow: var(--shadow-lg); animation: modalIn 0.25s ease; }
+  @keyframes modalIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 18px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-muted); padding: 4px 8px; border-radius: 6px; }
+  .modal-close:hover { background: var(--bg); color: var(--text); }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* SEPARATOR */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* PRINT */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .summary-grid { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr 1fr; } }
+
+  /* empty state */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; }
+
+  /* profit color */
+  .positive { color: #155724; font-weight: 700; }
+  .negative { color: #721c24; font-weight: 700; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: #1a1a2e; color: white; padding: 14px 24px; border-radius: 30px; font-size: 14px; font-weight: 600; z-index: 9999; transition: transform 0.3s ease; box-shadow: var(--shadow-lg); }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <span class="icon">🐔</span>
+    <span>نظام إدارة مجزر الدواجن</span>
+  </div>
+  <div class="topbar-date" id="topDate"></div>
+</div>
+
+<!-- NAVIGATION -->
+<div class="nav">
+  <button class="nav-btn active" onclick="showPage('shift')">🗒️ وردية اليوم</button>
+  <button class="nav-btn" onclick="showPage('daily')">📋 السجل اليومي</button>
+  <button class="nav-btn" onclick="showPage('monthly')">📊 الملخص الشهري</button>
+  <button class="nav-btn" onclick="showPage('prices')">💲 قائمة الأسعار</button>
+  <button class="nav-btn" onclick="showPage('reports')">📈 التقارير</button>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+  <!-- ============ PAGE 1: وردية اليوم ============ -->
+  <div class="page active" id="page-shift">
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🗒️ تسجيل بيانات الوردية</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <label style="font-size:13px;font-weight:600;">التاريخ:</label>
+          <input type="date" id="shiftDate" style="padding:8px 12px;border:2px solid var(--primary);border-radius:8px;font-size:14px;font-family:inherit;" />
+        </div>
+      </div>
+      <div class="card-body">
+
+        <!-- الشراء الحي -->
+        <div class="section-header danger">🛒 الشراء الحي</div>
+        <div class="form-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="form-group highlight"><label>عدد الطيور (طير)</label><input type="number" id="s_count" placeholder="0" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>الوزن الحي (كجم)</label><input type="number" id="s_liveWeight" placeholder="0.0" step="0.1" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>سعر الكيلو (جنيه)</label><input type="number" id="s_buyPrice" placeholder="0" min="0" oninput="calcShift()" /></div>
+          <div class="form-group"><label>إجمالي تكلفة الشراء</label><input type="text" id="s_totalCost" readonly /></div>
+        </div>
+
+        <hr class="divider">
+
+        <!-- الذبح -->
+        <div class="section-header warning">🔪 الذبح والتجهيز</div>
+        <div class="form-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="form-group highlight"><label>وزن بعد الذبح (كجم)</label><input type="number" id="s_afterSlaughter" placeholder="0.0" step="0.1" min="0" oninput="calcShift()" /></div>
+          <div class="form-group"><label>فاقد الذبح (كجم)</label><input type="text" id="s_slaughterWaste" readonly /></div>
+          <div class="form-group"><label>نسبة فاقد الذبح</label><input type="text" id="s_slaughterWastePct" readonly /></div>
+          <div class="form-group"></div>
+        </div>
+
+        <hr class="divider">
+
+        <!-- ناتج التقطيع -->
+        <div class="section-header">🍗 ناتج التقطيع</div>
+        <div class="form-grid" style="grid-template-columns:repeat(7,1fr);">
+          <div class="form-group highlight"><label>بانية (كجم)</label><input type="number" id="s_bania" placeholder="0" step="0.1" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>أوراك (كجم)</label><input type="number" id="s_legs" placeholder="0" step="0.1" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>أجنحة (كجم)</label><input type="number" id="s_wings" placeholder="0" step="0.1" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>دبوس (كجم)</label><label></label><input type="number" id="s_drumstick" placeholder="0" step="0.1" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>كبد وقوانص (كجم)</label><input type="number" id="s_liver" placeholder="0" step="0.1" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>أجزاء أخرى (كجم)</label><input type="number" id="s_other" placeholder="0" step="0.1" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>فرخة صندوق (كجم)</label><input type="number" id="s_box" placeholder="0" step="0.1" min="0" oninput="calcShift()" /></div>
+        </div>
+        <div class="form-grid" style="grid-template-columns:repeat(4,1fr);margin-top:12px;">
+          <div class="form-group"><label>إجمالي ناتج التقطيع (كجم)</label><input type="text" id="s_totalCut" readonly /></div>
+          <div class="form-group"><label>فاقد التقطيع (كجم)</label><input type="text" id="s_cutWaste" readonly /></div>
+          <div class="form-group"><label>إجمالي الفاقد الكلي (كجم)</label><input type="text" id="s_totalWaste" readonly /></div>
+          <div class="form-group"><label>نسبة الفاقد الكلي</label><input type="text" id="s_totalWastePct" readonly /></div>
+        </div>
+
+        <hr class="divider">
+
+        <!-- البيع -->
+        <div class="section-header info">💰 بيانات البيع</div>
+        <div class="form-grid" style="grid-template-columns:repeat(7,1fr);">
+          <div class="form-group highlight"><label>سعر بانية (ج/كجم)</label><input type="number" id="sp_bania" placeholder="0" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>سعر أوراك (ج/كجم)</label><input type="number" id="sp_legs" placeholder="70" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>سعر أجنحة (ج/كجم)</label><input type="number" id="sp_wings" placeholder="50" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>سعر دبوس (ج/كجم)</label><input type="number" id="sp_drumstick" placeholder="75" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>سعر كبد وقوانص</label><input type="number" id="sp_liver" placeholder="70" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>سعر أجزاء أخرى</label><input type="number" id="sp_other" placeholder="70" min="0" oninput="calcShift()" /></div>
+          <div class="form-group highlight"><label>سعر فرخة صندوق</label><input type="number" id="sp_box" placeholder="0" min="0" oninput="calcShift()" /></div>
+        </div>
+
+        <hr class="divider">
+
+        <!-- الملخص المالي -->
+        <div class="section-header gold">📊 ملخص الوردية</div>
+        <div class="stats-grid">
+          <div class="stat-card info"><div class="stat-label">إجمالي الإيرادات</div><div class="stat-value" id="s_revenue">0</div><div class="stat-unit">جنيه</div></div>
+          <div class="stat-card danger"><div class="stat-label">تكلفة الشراء</div><div class="stat-value" id="s_costDisplay">0</div><div class="stat-unit">جنيه</div></div>
+          <div class="stat-card" id="profitCard"><div class="stat-label">صافي الربح</div><div class="stat-value" id="s_profit">0</div><div class="stat-unit">جنيه</div></div>
+          <div class="stat-card gold"><div class="stat-label">تكلفة الكيلو الفعلية</div><div class="stat-value" id="s_costPerKg">0</div><div class="stat-unit">ج/كجم</div></div>
+          <div class="stat-card warning"><div class="stat-label">هامش الربح</div><div class="stat-value" id="s_margin">0%</div><div class="stat-unit">نسبة مئوية</div></div>
+          <div class="stat-card danger"><div class="stat-label">نسبة الفاقد الكلي</div><div class="stat-value" id="s_wastePctDisplay">0%</div><div class="stat-unit">من الوزن الحي</div></div>
+        </div>
+
+        <div class="form-group" style="margin-top:8px;">
+          <label>ملاحظات الوردية</label>
+          <textarea id="s_notes" rows="3" style="padding:10px 14px;border:2px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;resize:vertical;background:#fafbfc;" placeholder="أدخل أي ملاحظات هنا..."></textarea>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-primary btn-lg" onclick="transferData()">✅ نقل البيانات إلى السجل</button>
+          <button class="btn btn-danger" onclick="clearShift()">🗑️ مسح بيانات الوردية</button>
+          <button class="btn btn-outline" onclick="loadDefaultPrices()">💲 تحميل الأسعار الافتراضية</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 2: السجل اليومي ============ -->
+  <div class="page" id="page-daily">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📋 السجل اليومي</div>
+        <div style="display:flex;gap:10px;">
+          <input type="month" id="filterMonth" onchange="renderDaily()" style="padding:8px 12px;border:2px solid var(--primary);border-radius:8px;font-size:14px;font-family:inherit;" />
+          <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇️ تصدير CSV</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmDeleteSelected()">🗑️ حذف محدد</button>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrap">
+          <table id="dailyTable">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)"></th>
+                <th>التاريخ</th>
+                <th>العدد</th>
+                <th>وزن حي (كجم)</th>
+                <th>سعر الكيلو</th>
+                <th>تكلفة الشراء</th>
+                <th>وزن بعد الذبح</th>
+                <th>فاقد الذبح</th>
+                <th>ناتج التقطيع</th>
+                <th>نسبة الفاقد</th>
+                <th>تكلفة/كجم</th>
+                <th>إيرادات</th>
+                <th>صافي الربح</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="dailyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 3: الملخص الشهري ============ -->
+  <div class="page" id="page-monthly">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📊 الملخص الشهري</div>
+        <input type="month" id="monthSelect" onchange="renderMonthly()" style="padding:8px 12px;border:2px solid var(--primary);border-radius:8px;font-size:14px;font-family:inherit;" />
+      </div>
+      <div class="card-body">
+        <div class="stats-grid" id="monthlySummary"></div>
+        <hr class="divider">
+        <div style="overflow-x:auto;">
+          <table id="monthlyTable">
+            <thead>
+              <tr>
+                <th>اليوم</th>
+                <th>التاريخ</th>
+                <th>الطيور</th>
+                <th>وزن حي</th>
+                <th>تكلفة</th>
+                <th>وزن التقطيع</th>
+                <th>نسبة الفاقد</th>
+                <th>إيرادات</th>
+                <th>ربح</th>
+                <th>هامش الربح</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyBody"></tbody>
+            <tfoot id="monthlyFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 4: الأسعار ============ -->
+  <div class="page" id="page-prices">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">💲 قائمة الأسعار</div>
+        <button class="btn btn-primary btn-sm" onclick="savePrices()">💾 حفظ الأسعار</button>
+      </div>
+      <div class="card-body">
+        <div id="pricesList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 5: التقارير ============ -->
+  <div class="page" id="page-reports">
+    <div id="reportContent"></div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- MODAL تأكيد -->
+<div class="modal-bg" id="confirmModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">تأكيد</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+      <button class="btn btn-primary" id="modalConfirmBtn">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ==========================================
+// DATA STORAGE (localStorage)
+// ==========================================
+function getData() {
+  return JSON.parse(localStorage.getItem('slaughterDB') || '{"records":[],"prices":{}}');
+}
+function saveData(d) {
+  localStorage.setItem('slaughterDB', JSON.stringify(d));
+}
+
+// Default prices
+const DEFAULT_PRICES = { bania:190, legs:70, wings:50, drumstick:75, liver:70, other:70, box:0 };
+
+function getPrices() {
+  const d = getData();
+  return Object.assign({}, DEFAULT_PRICES, d.prices || {});
+}
+
+// ==========================================
+// UTILS
+// ==========================================
+function fmt(n, dec=0) {
+  if (!n && n!==0) return '-';
+  return Number(n).toLocaleString('ar-EG', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+}
+function pct(n) { return n ? (n*100).toFixed(1)+'%' : '0%'; }
+function today() { return new Date().toISOString().split('T')[0]; }
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = type==='success'?'#155724':type==='danger'?'#721c24':'#0c5460';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function showModal(title, body, onConfirm, btnText='تأكيد', btnClass='btn-primary') {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = body;
+  const btn = document.getElementById('modalConfirmBtn');
+  btn.className = 'btn ' + btnClass;
+  btn.textContent = btnText;
+  btn.onclick = () => { closeModal(); onConfirm(); };
+  document.getElementById('confirmModal').classList.add('open');
+}
+function closeModal() { document.getElementById('confirmModal').classList.remove('open'); }
+
+// ==========================================
+// NAVIGATION
+// ==========================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  event.target.closest('.nav-btn').classList.add('active');
+  if(id==='daily') renderDaily();
+  if(id==='monthly') renderMonthly();
+  if(id==='prices') renderPrices();
+  if(id==='reports') renderReports();
+}
+
+// ==========================================
+// SHIFT PAGE CALCULATIONS
+// ==========================================
+function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function set(id, val) { document.getElementById(id).value = val; }
+
+function calcShift() {
+  const count = v('s_count');
+  const liveWt = v('s_liveWeight');
+  const buyPrice = v('s_buyPrice');
+  const afterSlaughter = v('s_afterSlaughter');
+  const bania = v('s_bania'), legs = v('s_legs'), wings = v('s_wings');
+  const drum = v('s_drumstick'), liver = v('s_liver'), other = v('s_other'), box = v('s_box');
+
+  const totalCost = liveWt * buyPrice;
+  const slaughterWaste = liveWt - afterSlaughter;
+  const slaughterWastePct = liveWt > 0 ? slaughterWaste / liveWt : 0;
+  const totalCut = bania + legs + wings + drum + liver + other + box;
+  const cutWaste = afterSlaughter - totalCut;
+  const totalWaste = slaughterWaste + cutWaste;
+  const totalWastePct = liveWt > 0 ? totalWaste / liveWt : 0;
+  const costPerKg = totalCut > 0 ? totalCost / totalCut : 0;
+
+  const prices = {
+    bania: v('sp_bania'), legs: v('sp_legs'), wings: v('sp_wings'),
+    drumstick: v('sp_drumstick'), liver: v('sp_liver'), other: v('sp_other'), box: v('sp_box')
+  };
+  const revenue = bania*prices.bania + legs*prices.legs + wings*prices.wings +
+                  drum*prices.drumstick + liver*prices.liver + other*prices.other + box*prices.box;
+  const profit = revenue - totalCost;
+  const margin = totalCost > 0 ? profit / totalCost : 0;
+
+  set('s_totalCost', totalCost > 0 ? fmt(totalCost) + ' ج' : '');
+  set('s_slaughterWaste', slaughterWaste > 0 ? fmt(slaughterWaste,1) + ' كجم' : '');
+  set('s_slaughterWastePct', liveWt > 0 ? pct(slaughterWastePct) : '');
+  set('s_totalCut', totalCut > 0 ? fmt(totalCut,1) + ' كجم' : '');
+  set('s_cutWaste', cutWaste > 0 ? fmt(cutWaste,1) + ' كجم' : '');
+  set('s_totalWaste', totalWaste > 0 ? fmt(totalWaste,1) + ' كجم' : '');
+  set('s_totalWastePct', liveWt > 0 ? pct(totalWastePct) : '');
+
+  document.getElementById('s_revenue').textContent = fmt(revenue);
+  document.getElementById('s_costDisplay').textContent = fmt(totalCost);
+  document.getElementById('s_profit').textContent = fmt(profit);
+  document.getElementById('s_profit').className = profit >= 0 ? 'stat-value positive' : 'stat-value negative';
+  document.getElementById('profitCard').style.borderRightColor = profit >= 0 ? '#28a745' : '#dc3545';
+  document.getElementById('s_costPerKg').textContent = fmt(costPerKg,1);
+  document.getElementById('s_margin').textContent = pct(margin);
+  document.getElementById('s_wastePctDisplay').textContent = pct(totalWastePct);
+}
+
+function loadDefaultPrices() {
+  const p = getPrices();
+  document.getElementById('sp_bania').value = p.bania;
+  document.getElementById('sp_legs').value = p.legs;
+  document.getElementById('sp_wings').value = p.wings;
+  document.getElementById('sp_drumstick').value = p.drumstick;
+  document.getElementById('sp_liver').value = p.liver;
+  document.getElementById('sp_other').value = p.other;
+  document.getElementById('sp_box').value = p.box;
+  calcShift();
+  showToast('تم تحميل الأسعار الافتراضية');
+}
+
+function transferData() {
+  const dateVal = document.getElementById('shiftDate').value;
+  if (!dateVal) { showToast('الرجاء تحديد التاريخ أولاً', 'danger'); return; }
+  const count = v('s_count');
+  if (!count) { showToast('الرجاء إدخال عدد الطيور', 'danger'); return; }
+
+  const liveWt = v('s_liveWeight'), buyPrice = v('s_buyPrice');
+  const afterSlaughter = v('s_afterSlaughter');
+  const bania = v('s_bania'), legs = v('s_legs'), wings = v('s_wings');
+  const drum = v('s_drumstick'), liver = v('s_liver'), other = v('s_other'), box = v('s_box');
+  const totalCost = liveWt * buyPrice;
+  const totalCut = bania+legs+wings+drum+liver+other+box;
+  const cutWaste = afterSlaughter - totalCut;
+  const totalWaste = (liveWt - afterSlaughter) + cutWaste;
+  const wastePct = liveWt > 0 ? totalWaste/liveWt : 0;
+  const costPerKg = totalCut > 0 ? totalCost/totalCut : 0;
+  const prices = {bania:v('sp_bania'),legs:v('sp_legs'),wings:v('sp_wings'),drumstick:v('sp_drumstick'),liver:v('sp_liver'),other:v('sp_other'),box:v('sp_box')};
+  const revenue = bania*prices.bania+legs*prices.legs+wings*prices.wings+drum*prices.drumstick+liver*prices.liver+other*prices.other+box*prices.box;
+  const profit = revenue - totalCost;
+
+  const record = {
+    id: Date.now(),
+    date: dateVal,
+    count: count,
+    liveWeight: liveWt,
+    buyPrice: buyPrice,
+    totalCost: totalCost,
+    afterSlaughter: afterSlaughter,
+    slaughterWaste: liveWt - afterSlaughter,
+    totalCut: totalCut,
+    cutWaste: cutWaste,
+    wastePct: wastePct,
+    costPerKg: costPerKg,
+    bania, legs, wings, drumstick:drum, liver, other, box,
+    priceBania:prices.bania, priceLegs:prices.legs, priceWings:prices.wings,
+    priceDrumstick:prices.drumstick, priceLiver:prices.liver, priceOther:prices.other, priceBox:prices.box,
+    revenue: revenue,
+    profit: profit,
+    notes: document.getElementById('s_notes').value
+  };
+
+  showModal(
+    'تأكيد نقل البيانات',
+    `<div class="alert alert-info">
+      <div>📅 التاريخ: <strong>${dateVal}</strong><br>
+      🐔 عدد الطيور: <strong>${fmt(count)} طير</strong><br>
+      ⚖️ الوزن الحي: <strong>${fmt(liveWt,1)} كجم</strong><br>
+      💰 صافي الربح: <strong class="${profit>=0?'positive':'negative'}">${fmt(profit)} جنيه</strong>
+      </div>
+    </div>
+    <p>هل تريد حفظ بيانات هذه الوردية في السجل؟</p>`,
+    () => {
+      const db = getData();
+      const existing = db.records.findIndex(r => r.date === dateVal);
+      if (existing > -1) {
+        db.records[existing] = record;
+        showToast('تم تحديث بيانات هذا اليوم ✅');
+      } else {
+        db.records.push(record);
+        db.records.sort((a,b) => a.date.localeCompare(b.date));
+        showToast('تم حفظ بيانات الوردية بنجاح ✅');
+      }
+      saveData(db);
+      clearShift(true);
+      // advance date by 1
+      const d = new Date(dateVal);
+      d.setDate(d.getDate()+1);
+      document.getElementById('shiftDate').value = d.toISOString().split('T')[0];
+    },
+    'حفظ البيانات', 'btn-primary'
+  );
+}
+
+function clearShift(silent=false) {
+  const doClear = () => {
+    ['s_count','s_liveWeight','s_buyPrice','s_afterSlaughter',
+     's_bania','s_legs','s_wings','s_drumstick','s_liver','s_other','s_box',
+     'sp_bania','sp_legs','sp_wings','sp_drumstick','sp_liver','sp_other','sp_box'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('s_notes').value = '';
+    calcShift();
+    if(!silent) showToast('تم مسح بيانات الوردية');
+  };
+  if (silent) { doClear(); return; }
+  showModal('مسح البيانات', '<p>هل تريد مسح جميع بيانات الوردية الحالية؟</p>', doClear, 'مسح', 'btn-danger');
+}
+
+// ==========================================
+// DAILY LOG PAGE
+// ==========================================
+function renderDaily() {
+  const db = getData();
+  const monthFilter = document.getElementById('filterMonth').value;
+  let records = db.records;
+  if (monthFilter) {
+    records = records.filter(r => r.date.startsWith(monthFilter));
+  }
+  const tbody = document.getElementById('dailyBody');
+  if (records.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="14"><div class="empty-state"><div class="icon">📭</div><p>لا توجد سجلات لهذه الفترة</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = records.map(r => `
+    <tr>
+      <td><input type="checkbox" class="row-check" data-id="${r.id}"></td>
+      <td><strong>${r.date}</strong></td>
+      <td>${fmt(r.count)}</td>
+      <td>${fmt(r.liveWeight,1)}</td>
+      <td>${fmt(r.buyPrice)}</td>
+      <td>${fmt(r.totalCost)}</td>
+      <td>${fmt(r.afterSlaughter,1)}</td>
+      <td>${fmt(r.slaughterWaste,1)}</td>
+      <td>${fmt(r.totalCut,1)}</td>
+      <td>${pct(r.wastePct)}</td>
+      <td>${fmt(r.costPerKg,1)}</td>
+      <td>${fmt(r.revenue)}</td>
+      <td><span class="badge ${r.profit>=0?'badge-profit':'badge-loss'}">${fmt(r.profit)}</span></td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteRecord(${r.id})">حذف</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function deleteRecord(id) {
+  showModal('حذف السجل', '<p>هل تريد حذف هذا السجل نهائياً؟</p>', () => {
+    const db = getData();
+    db.records = db.records.filter(r => r.id !== id);
+    saveData(db);
+    renderDaily();
+    showToast('تم الحذف');
+  }, 'حذف', 'btn-danger');
+}
+
+function toggleSelectAll(cb) {
+  document.querySelectorAll('.row-check').forEach(c => c.checked = cb.checked);
+}
+
+function confirmDeleteSelected() {
+  const ids = [...document.querySelectorAll('.row-check:checked')].map(c => parseInt(c.dataset.id));
+  if (!ids.length) { showToast('لم تحدد أي سجلات', 'danger'); return; }
+  showModal('حذف السجلات المحددة', `<p>هل تريد حذف <strong>${ids.length}</strong> سجل؟</p>`, () => {
+    const db = getData();
+    db.records = db.records.filter(r => !ids.includes(r.id));
+    saveData(db);
+    renderDaily();
+    showToast(`تم حذف ${ids.length} سجل`);
+  }, 'حذف الكل', 'btn-danger');
+}
+
+function exportCSV() {
+  const db = getData();
+  const monthFilter = document.getElementById('filterMonth').value;
+  let records = db.records;
+  if (monthFilter) records = records.filter(r => r.date.startsWith(monthFilter));
+  if (!records.length) { showToast('لا توجد بيانات للتصدير', 'danger'); return; }
+
+  const headers = ['التاريخ','العدد','الوزن الحي','سعر الكيلو','تكلفة الشراء','وزن بعد الذبح','فاقد الذبح','ناتج التقطيع','فاقد التقطيع','نسبة الفاقد','تكلفة/كجم','بانية','أوراك','أجنحة','دبوس','كبد وقوانص','أجزاء أخرى','فرخة صندوق','الإيرادات','صافي الربح','ملاحظات'];
+  const rows = records.map(r => [r.date,r.count,r.liveWeight,r.buyPrice,r.totalCost,r.afterSlaughter,r.slaughterWaste,r.totalCut,r.cutWaste,(r.wastePct*100).toFixed(1)+'%',r.costPerKg.toFixed(1),r.bania,r.legs,r.wings,r.drumstick,r.liver,r.other,r.box,r.revenue,r.profit,r.notes||''].join(','));
+  const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `سجل_المجزر_${monthFilter||'كامل'}.csv`;
+  a.click();
+  showToast('تم التصدير');
+}
+
+// ==========================================
+// MONTHLY SUMMARY
+// ==========================================
+function renderMonthly() {
+  const monthVal = document.getElementById('monthSelect').value;
+  const db = getData();
+  let records = db.records;
+  if (monthVal) records = records.filter(r => r.date.startsWith(monthVal));
+
+  // Summary stats
+  const total = records.length;
+  const sumCount = records.reduce((s,r) => s+r.count, 0);
+  const sumLiveWt = records.reduce((s,r) => s+r.liveWeight, 0);
+  const sumCost = records.reduce((s,r) => s+r.totalCost, 0);
+  const sumRevenue = records.reduce((s,r) => s+r.revenue, 0);
+  const sumProfit = records.reduce((s,r) => s+r.profit, 0);
+  const sumCut = records.reduce((s,r) => s+r.totalCut, 0);
+  const avgWaste = records.length > 0 ? records.reduce((s,r) => s+r.wastePct, 0)/records.length : 0;
+
+  document.getElementById('monthlySummary').innerHTML = `
+    <div class="stat-card info"><div class="stat-label">أيام العمل</div><div class="stat-value">${total}</div><div class="stat-unit">يوم</div></div>
+    <div class="stat-card"><div class="stat-label">إجمالي الطيور</div><div class="stat-value">${fmt(sumCount)}</div><div class="stat-unit">طير</div></div>
+    <div class="stat-card warning"><div class="stat-label">إجمالي الوزن الحي</div><div class="stat-value">${fmt(sumLiveWt,0)}</div><div class="stat-unit">كجم</div></div>
+    <div class="stat-card danger"><div class="stat-label">إجمالي التكاليف</div><div class="stat-value">${fmt(sumCost)}</div><div class="stat-unit">جنيه</div></div>
+    <div class="stat-card info"><div class="stat-label">إجمالي الإيرادات</div><div class="stat-value">${fmt(sumRevenue)}</div><div class="stat-unit">جنيه</div></div>
+    <div class="stat-card ${sumProfit>=0?'':'danger'}"><div class="stat-label">صافي الربح</div><div class="stat-value ${sumProfit>=0?'positive':'negative'}">${fmt(sumProfit)}</div><div class="stat-unit">جنيه</div></div>
+    <div class="stat-card gold"><div class="stat-label">هامش الربح</div><div class="stat-value">${sumCost>0?pct(sumProfit/sumCost):'0%'}</div><div class="stat-unit"></div></div>
+    <div class="stat-card warning"><div class="stat-label">متوسط الفاقد</div><div class="stat-value">${pct(avgWaste)}</div><div class="stat-unit"></div></div>
+  `;
+
+  const tbody = document.getElementById('monthlyBody');
+  if (!records.length) {
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="icon">📭</div><p>لا توجد سجلات</p></div></td></tr>`;
+    document.getElementById('monthlyFoot').innerHTML = '';
+    return;
+  }
+
+  tbody.innerHTML = records.map((r,i) => {
+    const margin = r.totalCost > 0 ? r.profit/r.totalCost : 0;
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${r.date}</td>
+      <td>${fmt(r.count)}</td>
+      <td>${fmt(r.liveWeight,1)}</td>
+      <td>${fmt(r.totalCost)}</td>
+      <td>${fmt(r.totalCut,1)}</td>
+      <td>${pct(r.wastePct)}</td>
+      <td>${fmt(r.revenue)}</td>
+      <td><span class="badge ${r.profit>=0?'badge-profit':'badge-loss'}">${fmt(r.profit)}</span></td>
+      <td>${pct(margin)}</td>
+    </tr>`;
+  }).join('');
+
+  const margin = sumCost > 0 ? sumProfit/sumCost : 0;
+  document.getElementById('monthlyFoot').innerHTML = `
+    <tr style="background:var(--primary-dark);color:white;font-weight:700;">
+      <td colspan="2">الإجمالي (${total} يوم)</td>
+      <td>${fmt(sumCount)}</td>
+      <td>${fmt(sumLiveWt,1)}</td>
+      <td>${fmt(sumCost)}</td>
+      <td>${fmt(sumCut,1)}</td>
+      <td>${pct(avgWaste)}</td>
+      <td>${fmt(sumRevenue)}</td>
+      <td>${fmt(sumProfit)}</td>
+      <td>${pct(margin)}</td>
+    </tr>`;
+}
+
+// ==========================================
+// PRICES PAGE
+// ==========================================
+function renderPrices() {
+  const p = getPrices();
+  const items = [
+    {key:'bania', label:'بانية (فرخة كاملة)', icon:'🍗'},
+    {key:'legs', label:'أوراك', icon:'🦵'},
+    {key:'wings', label:'أجنحة', icon:'🐔'},
+    {key:'drumstick', label:'دبوس', icon:'🍖'},
+    {key:'liver', label:'كبد وقوانص', icon:'🫀'},
+    {key:'other', label:'أجزاء أخرى', icon:'📦'},
+    {key:'box', label:'فرخة صندوق', icon:'📦'},
+  ];
+  document.getElementById('pricesList').innerHTML = `
+    <div class="form-grid">
+      ${items.map(item => `
+        <div class="form-group">
+          <label>${item.icon} ${item.label}</label>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="number" id="price_${item.key}" value="${p[item.key]||0}" min="0" style="flex:1;" />
+            <span style="color:var(--text-muted);font-size:13px;">ج/كجم</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="action-bar">
+      <button class="btn btn-primary" onclick="savePrices()">💾 حفظ الأسعار</button>
+      <button class="btn btn-outline" onclick="resetPrices()">↩️ استعادة الافتراضية</button>
+    </div>
+  `;
+}
+
+function savePrices() {
+  const db = getData();
+  db.prices = {
+    bania: parseFloat(document.getElementById('price_bania').value)||0,
+    legs: parseFloat(document.getElementById('price_legs').value)||0,
+    wings: parseFloat(document.getElementById('price_wings').value)||0,
+    drumstick: parseFloat(document.getElementById('price_drumstick').value)||0,
+    liver: parseFloat(document.getElementById('price_liver').value)||0,
+    other: parseFloat(document.getElementById('price_other').value)||0,
+    box: parseFloat(document.getElementById('price_box').value)||0,
+  };
+  saveData(db);
+  showToast('تم حفظ الأسعار ✅');
+}
+
+function resetPrices() {
+  const db = getData();
+  db.prices = {...DEFAULT_PRICES};
+  saveData(db);
+  renderPrices();
+  showToast('تم استعادة الأسعار الافتراضية');
+}
+
+// ==========================================
+// REPORTS
+// ==========================================
+function renderReports() {
+  const db = getData();
+  const records = db.records;
+
+  // Group by month
+  const months = {};
+  records.forEach(r => {
+    const m = r.date.substring(0,7);
+    if (!months[m]) months[m] = [];
+    months[m].push(r);
+  });
+
+  if (!records.length) {
+    document.getElementById('reportContent').innerHTML = `
+      <div class="card"><div class="card-body"><div class="empty-state"><div class="icon">📊</div><p>لا توجد بيانات بعد. ابدأ بتسجيل بيانات الوردية اليومية.</p></div></div></div>`;
+    return;
+  }
+
+  // Overall stats
+  const totalDays = records.length;
+  const totalBirds = records.reduce((s,r)=>s+r.count,0);
+  const totalRevenue = records.reduce((s,r)=>s+r.revenue,0);
+  const totalCost = records.reduce((s,r)=>s+r.totalCost,0);
+  const totalProfit = records.reduce((s,r)=>s+r.profit,0);
+  const bestDay = records.reduce((best,r) => r.profit > best.profit ? r : best, records[0]);
+  const avgWaste = records.reduce((s,r)=>s+r.wastePct,0)/records.length;
+
+  // Monthly breakdown
+  const monthRows = Object.entries(months).sort((a,b)=>b[0].localeCompare(a[0])).map(([m, recs]) => {
+    const rev = recs.reduce((s,r)=>s+r.revenue,0);
+    const cost = recs.reduce((s,r)=>s+r.totalCost,0);
+    const profit = recs.reduce((s,r)=>s+r.profit,0);
+    const margin = cost > 0 ? profit/cost : 0;
+    return `<tr>
+      <td><strong>${m}</strong></td>
+      <td>${recs.length} يوم</td>
+      <td>${fmt(recs.reduce((s,r)=>s+r.count,0))}</td>
+      <td>${fmt(cost)}</td>
+      <td>${fmt(rev)}</td>
+      <td><span class="badge ${profit>=0?'badge-profit':'badge-loss'}">${fmt(profit)}</span></td>
+      <td>${pct(margin)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('reportContent').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card info"><div class="stat-label">إجمالي أيام العمل</div><div class="stat-value">${totalDays}</div><div class="stat-unit">يوم</div></div>
+      <div class="stat-card"><div class="stat-label">إجمالي الطيور</div><div class="stat-value">${fmt(totalBirds)}</div><div class="stat-unit">طير</div></div>
+      <div class="stat-card danger"><div class="stat-label">إجمالي التكاليف</div><div class="stat-value">${fmt(totalCost)}</div><div class="stat-unit">جنيه</div></div>
+      <div class="stat-card info"><div class="stat-label">إجمالي الإيرادات</div><div class="stat-value">${fmt(totalRevenue)}</div><div class="stat-unit">جنيه</div></div>
+      <div class="stat-card ${totalProfit>=0?'':'danger'}"><div class="stat-label">صافي الربح الكلي</div><div class="stat-value ${totalProfit>=0?'positive':'negative'}">${fmt(totalProfit)}</div><div class="stat-unit">جنيه</div></div>
+      <div class="stat-card gold"><div class="stat-label">هامش الربح الإجمالي</div><div class="stat-value">${totalCost>0?pct(totalProfit/totalCost):'0%'}</div></div>
+      <div class="stat-card warning"><div class="stat-label">متوسط الفاقد</div><div class="stat-value">${pct(avgWaste)}</div></div>
+      <div class="stat-card"><div class="stat-label">أفضل يوم ربحاً</div><div class="stat-value positive" style="font-size:16px;">${bestDay.date}</div><div class="stat-unit">${fmt(bestDay.profit)} ج</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📅 الملخص الشهري المقارن</div></div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>الشهر</th><th>أيام العمل</th><th>الطيور</th><th>التكاليف</th><th>الإيرادات</th><th>صافي الربح</th><th>هامش الربح</th>
+            </tr></thead>
+            <tbody>${monthRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📊 توزيع ناتج التقطيع (إجمالي كل الفترات)</div>
+      </div>
+      <div class="card-body">
+        ${renderCutBreakdown(records)}
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn btn-danger btn-lg" onclick="confirmClearAll()">🗑️ حذف جميع البيانات</button>
+      <button class="btn btn-outline btn-lg" onclick="backupData()">💾 تصدير احتياطي</button>
+      <button class="btn btn-info btn-lg" onclick="document.getElementById('importFile').click()">📥 استيراد</button>
+      <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(event)">
+    </div>
+  `;
+}
+
+function renderCutBreakdown(records) {
+  const totals = { bania:0, legs:0, wings:0, drumstick:0, liver:0, other:0, box:0 };
+  const labels = { bania:'بانية', legs:'أوراك', wings:'أجنحة', drumstick:'دبوس', liver:'كبد وقوانص', other:'أجزاء أخرى', box:'فرخة صندوق' };
+  const colors = { bania:'var(--primary)', legs:'var(--info)', wings:'var(--warning)', drumstick:'#8e44ad', liver:'var(--danger)', other:'#7f8c8d', box:'#16a085' };
+  records.forEach(r => { Object.keys(totals).forEach(k => totals[k] += r[k]||0); });
+  const grandTotal = Object.values(totals).reduce((s,v)=>s+v,0);
+  if (!grandTotal) return '<p style="color:var(--text-muted);">لا توجد بيانات</p>';
+  return `<div style="display:flex;flex-direction:column;gap:10px;">` +
+    Object.entries(totals).map(([k,v]) => {
+      const pctVal = grandTotal > 0 ? (v/grandTotal*100).toFixed(1) : 0;
+      return `<div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:120px;text-align:right;font-size:13px;font-weight:600;">${labels[k]}</div>
+        <div style="flex:1;background:#eee;border-radius:20px;height:22px;overflow:hidden;">
+          <div style="width:${pctVal}%;background:${colors[k]};height:100%;border-radius:20px;transition:width 0.5s;display:flex;align-items:center;padding:0 8px;">
+            <span style="color:white;font-size:11px;font-weight:700;white-space:nowrap;">${pctVal > 8 ? pctVal+'%' : ''}</span>
+          </div>
+        </div>
+        <div style="width:100px;text-align:left;font-size:13px;color:var(--text-muted);">${fmt(v,1)} كجم</div>
+      </div>`;
+    }).join('') + '</div>';
+}
+
+function confirmClearAll() {
+  showModal('حذف جميع البيانات', `
+    <div class="alert alert-danger">⚠️ تحذير: سيتم حذف جميع السجلات نهائياً ولا يمكن التراجع!</div>
+    <p>هل أنت متأكد تماماً؟</p>
+  `, () => {
+    const db = getData();
+    db.records = [];
+    saveData(db);
+    renderReports();
+    showToast('تم حذف جميع البيانات');
+  }, 'حذف الكل', 'btn-danger');
+}
+
+function backupData() {
+  const db = getData();
+  const a = document.createElement('a');
+  a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(db, null, 2));
+  a.download = `نسخة_احتياطية_مجزر_${today()}.json`;
+  a.click();
+  showToast('تم التصدير الاحتياطي ✅');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (imported.records) {
+        showModal('استيراد البيانات', `<p>تم العثور على <strong>${imported.records.length}</strong> سجل. هل تريد الاستيراد؟</p>`, () => {
+          saveData(imported);
+          showToast(`تم استيراد ${imported.records.length} سجل ✅`);
+          renderReports();
+        });
+      }
+    } catch { showToast('ملف غير صحيح', 'danger'); }
+  };
+  reader.readAsText(file);
+}
+
+// ==========================================
+// INIT
+// ==========================================
+function init() {
+  // Set today's date
+  document.getElementById('shiftDate').value = today();
+  document.getElementById('filterMonth').value = today().substring(0,7);
+  document.getElementById('monthSelect').value = today().substring(0,7);
+
+  // Update top date
+  const opts = {weekday:'long', year:'numeric', month:'long', day:'numeric'};
+  document.getElementById('topDate').textContent = new Date().toLocaleDateString('ar-EG', opts);
+
+  // Load default prices
+  loadDefaultPrices();
+}
+
+init();
+</script>
+</body>
+</html>
